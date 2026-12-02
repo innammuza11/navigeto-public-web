@@ -72,3 +72,11 @@ test("enquiry origin records the SEO page, channel and form page, paths only", a
   assert.deepEqual(enquiryOrigin("https://evil.example/x", "website_form"), { request_channel: "website_form" });
   assert.deepEqual(enquiryOrigin("//evil.example", "website_form"), { request_channel: "website_form" });
 });
+
+test("tour schema uses the clean name, keeps the full title, and drops internal summaries", async () => {
+  const { tourJsonLd } = await import("./seo-schema.ts");
+  const trip = tourJsonLd("https://navigeto.com", { slug: "t", title: "Tea Trails & Southern Shores — Kandy | 09 NIGHTS 10 DAYS | 02 KAN", summary: "B2B supplier-priced package" })["@graph"][0] as Record<string, unknown>;
+  assert.equal(trip.name, "Tea Trails & Southern Shores");
+  assert.equal(trip.alternateName, "Tea Trails & Southern Shores — Kandy | 09 NIGHTS 10 DAYS | 02 KAN");
+  assert.doesNotMatch(String(trip.description), /B2B|supplier/i);
+});
