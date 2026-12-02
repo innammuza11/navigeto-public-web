@@ -66,3 +66,10 @@ test("place matching uses whole words, so Dickwella, Wellawaya and Tangalle stay
   assert.equal(placeInGuide("Tangalle", galle), false);
   assert.equal(placeInGuide("Rathgama, Galle", galle), true);
 });
+
+test("a tour links to the guides it visits, in route order", async () => {
+  const { guidesForTour } = await import("./destination-guides.ts");
+  const tour = { slug: "t", destinations: ["Colombo", "Sigiriya", "Kandy"], itinerary: [{ title: "Kandy to Ella by train" }, { overnight: "Mirissa" }, { location: "Dickwella" }] };
+  assert.deepEqual(guidesForTour(tour).map(guide => guide.slug), ["sigiriya", "kandy", "ella", "mirissa"]);
+  assert.deepEqual(guidesForTour({ slug: "x", destinations: ["Kuala Lumpur"] }), []);
+});

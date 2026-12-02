@@ -42,3 +42,31 @@ export function matchesTourQuery(tour: TourName & { country?: string | null; tag
   const text = [tourDisplayName(tour), tour.title, tour.country, ...(tour.destinations || []), ...(tour.tags || [])].join(" ").toLocaleLowerCase();
   return terms.every(term => text.includes(term));
 }
+
+type TourSeo = TourName & { summary?: string | null; country?: string | null; duration_days?: number };
+
+/** Search-result title: the same clean name the page heading shows, plus length and place,
+ *  kept under ~65 characters. The full package title stays in structured data. */
+export function tourSeoTitle(tour: TourSeo): string {
+  const name = tourDisplayName(tour);
+  const brand = " | Navigeto Travels";
+  const days = Number.isInteger(tour.duration_days) && tour.duration_days! > 0 ? tour.duration_days : null;
+  const detailed = days ? `${name}: ${days}-Day ${tour.country?.trim() || "Sri Lanka"} Tour${brand}` : "";
+  if (detailed && detailed.length <= 65) return detailed;
+  return `${name}${brand}`;
+}
+
+/** Search-result description: the customer-safe summary (internal wording removed), trimmed to a
+ *  sentence-friendly ~155 characters, or a plain fallback built from public tour facts. */
+export function tourSeoDescription(tour: TourSeo): string {
+  const summary = customerTourSummary(tour.summary);
+  if (summary) {
+    if (summary.length <= 158) return summary;
+    const cut = summary.slice(0, 155);
+    const boundary = cut.lastIndexOf(" ");
+    return `${(boundary > 100 ? cut.slice(0, boundary) : cut).replace(/[\s,;:.–—-]+$/, "")}…`;
+  }
+  const days = Number.isInteger(tour.duration_days) && tour.duration_days! > 0 ? `${tour.duration_days}-day ` : "";
+  const places = (tour.destinations || []).slice(0, 4).join(", ");
+  return `${tourDisplayName(tour)}: a ${days}private ${tour.country?.trim() || "Sri Lanka"} tour${places ? ` through ${places}` : ""}. Personalise the hotels, pace and experiences with Navigeto.`;
+}

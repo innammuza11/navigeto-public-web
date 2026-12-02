@@ -1,7 +1,10 @@
 // Structured data and organic-lead helpers shared by server pages and the
 // mobile enquiry bar. Pure functions only, so node:test covers them directly.
 
+import { customerTourSummary, tourDisplayName } from "./tour-presentation.ts";
+
 type TourLike = {
+  id?: string;
   slug: string;
   title?: string;
   summary?: string;
@@ -40,7 +43,9 @@ function dayName(day: Record<string, unknown>, index: number) {
 /** TouristTrip + BreadcrumbList. Only the published customer selling price is exposed as an Offer. */
 export function tourJsonLd(siteUrl: string, tour: TourLike, fallbackName?: string) {
   const url = `${siteUrl}/tours/package/${tour.slug}`;
-  const name = tour.title || fallbackName || "Private journey";
+  const fullName = tour.title || fallbackName || "Private journey";
+  // Same clean name the page heading shows; the full package title is kept as alternateName.
+  const name = tour.title ? tourDisplayName({ title: tour.title, id: tour.id, destinations: tour.destinations }) : fullName;
   const itinerary = (tour.itinerary || []).slice(0, 30);
   const price = typeof tour.price_from === "number" && tour.price_from > 0 ? tour.price_from : null;
   return {
@@ -50,8 +55,9 @@ export function tourJsonLd(siteUrl: string, tour: TourLike, fallbackName?: strin
         "@type": "TouristTrip",
         "@id": `${url}#trip`,
         name,
+        alternateName: fullName !== name ? fullName : undefined,
         url,
-        description: tour.summary || `A private ${tour.country || "Sri Lanka"} journey designed by Navigeto Travels.`,
+        description: customerTourSummary(tour.summary) || `A private ${tour.country || "Sri Lanka"} journey designed by Navigeto Travels.`,
         image: tour.hero_image_url || `${siteUrl}/og.png`,
         touristType: tour.tags?.length ? tour.tags : undefined,
         provider: { "@id": `${siteUrl}/#organization` },
