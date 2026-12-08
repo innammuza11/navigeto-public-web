@@ -251,12 +251,24 @@ export function placeInGuide(place: string, guide: DestinationGuide) {
   return guide.aliases.some(name => new RegExp(`(^|[^\\p{L}])${name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "u").test(text));
 }
 
+/** Every place name a tour mentions, in route order (destinations, then each itinerary day). */
+function tourPlaces(tour: TourPlaces) {
+  return [...(tour.destinations || []), ...(tour.itinerary || []).flatMap(day => ["title", "route", "location", "overnight"].map(key => day[key]).filter((value): value is string => typeof value === "string"))];
+}
+
 /** Published tours whose destinations or itinerary mention the guide's place. */
 export function toursForGuide<T extends TourPlaces>(tours: T[], guide: DestinationGuide) {
-  return tours.filter(tour => {
-    const places = [...(tour.destinations || []), ...(tour.itinerary || []).flatMap(day => ["title", "route", "location", "overnight"].map(key => day[key]).filter((value): value is string => typeof value === "string"))];
-    return places.some(place => placeInGuide(place, guide));
-  });
+  return tours.filter(tour => tourPlaces(tour).some(place => placeInGuide(place, guide)));
+}
+
+/** The destination guides a tour visits, in the order the route first reaches them. */
+export function guidesForTour(tour: TourPlaces) {
+  const places = tourPlaces(tour);
+  return DESTINATION_GUIDES
+    .map(guide => ({ guide, at: places.findIndex(place => placeInGuide(place, guide)) }))
+    .filter(item => item.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map(item => item.guide);
 }
 
 type GuideHotel = { public_slug?: string | null; hotel_name: string; destination?: string | null; star_category?: string | null };

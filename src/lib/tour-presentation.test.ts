@@ -77,3 +77,15 @@ test("journey search matches all terms across display name, route and country", 
   assert.equal(matchesTourQuery(tour, "Ella Singapore"), false);
   assert.equal(matchesTourQuery(tour, "   "), true);
 });
+
+test("tour SEO titles are clean and short; descriptions never leak internal wording", async () => {
+  const { tourSeoTitle, tourSeoDescription } = await import("./tour-presentation.ts");
+  const tour = { title: "Tea Trails & Southern Shores — Kandy, Nuwara Eliya to Bentota — 10-Day Explorer | 09 NIGHTS 10 DAYS | 02 KAN | 01 NUW", duration_days: 10, country: "Sri Lanka", destinations: ["Kandy", "Ella"] };
+  const title = tourSeoTitle(tour);
+  assert.equal(title, "Tea Trails & Southern Shores: 10-Day Sri Lanka Tour | Navigeto Travels".length <= 65 ? "Tea Trails & Southern Shores: 10-Day Sri Lanka Tour | Navigeto Travels" : "Tea Trails & Southern Shores | Navigeto Travels");
+  assert.ok(title.length <= 72);
+  assert.doesNotMatch(title, /NIGHTS|KAN\b|\|.*\|.*\|/);
+  assert.match(tourSeoDescription({ ...tour, summary: "Supplier-priced B2B package for staff review." }), /^Tea Trails & Southern Shores: a 10-day private Sri Lanka tour through Kandy, Ella\./);
+  const long = tourSeoDescription({ ...tour, summary: "Discover Kandy, Nuwara Eliya, Ella and the south coast on a relaxed private journey with tea estates, train rides, wildlife safaris and beach days, all planned around you by local experts." });
+  assert.ok(long.length <= 158 && long.endsWith("…"));
+});
