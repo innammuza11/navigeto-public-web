@@ -1,0 +1,87 @@
+.hero {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 24px 3%;
+  padding-block: clamp(38px, 4vw, 64px);
+  align-items: center;
+}
+.heading { align-self: end; position: relative; }
+.stars { display: none; }
+.heading h1 {
+  margin: 24px 0 0;
+  font-size: clamp(50px, 5.85vw, 86px);
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  color: var(--brand-navy);
+}
+.heading em {
+  position: relative;
+  isolation: isolate;
+  color: var(--brand-green-deep);
+  white-space: nowrap;
+}
+.heading em::before {
+  content: "";
+  position: absolute;
+  inset: auto -1% 6%;
+  height: .19em;
+  z-index: -1;
+  transform: rotate(-1.5deg);
+  border-radius: 80% 15% 65% 24%;
+  background: color-mix(in srgb, var(--brand-yellow) 50%, transparent);
+}
+.painting {
+  grid-area: 1 / 2 / 3;
+  margin: 0 -24px 0 0;
+}
+.painting img { display: block; width: 100%; height: auto; }
+.painting figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 16px 24px 0 0;
+  color: var(--muted);
+}
+.painting span {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: .14em;
+}
+.painting i { font: italic 16px/1.4 var(--font-serif), serif; }
+.planning { align-self: start; }
+.planning p {
+  max-width: 36ch;
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: clamp(15px, 1.2vw, 17px);
+  line-height: 1.7;
+}
+.planning a { gap: 26px; padding-inline: 22px; font-size: 14px; }
+.planning a span { color: var(--brand-yellow-on-dark); font-size: 20px; }
+@media (max-width: 980px) {
+  .hero { grid-template-columns: 43% 1fr; }
+  .heading h1 { font-size: 5.9vw; }
+  .painting i { display: none; }
+}
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; gap: 20px; padding-block: 34px; }
+  .heading h1 { font-size: 9.85vw; margin-top: 16px; }
+  .heading br:first-of-type { display: none; }
+  .painting { grid-area: auto; margin: 0 -6px; }
+  .painting figcaption { margin: 6px 6px 0; }
+  .planning p { margin-bottom: 16px; max-width: 46ch; }
+}
+@media (max-width: 480px) {
+  .heading h1 { font-size: 13.2vw; }
+  .heading br:first-of-type { display: initial; }
+  .stars {
+    display: block;
+    position: absolute;
+    top: 33%;
+    right: 3%;
+    width: 18%;
+    transform: rotate(8deg);
+    pointer-events: none;
+  }
+}

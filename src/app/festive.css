@@ -9,13 +9,22 @@
  */
 
 /* ---- Greeting in the top strip ---------------------------------------- */
-.festive-greeting{color:var(--brand-navy);font-weight:800;letter-spacing:.16em}
-.festive-greeting:before,.festive-greeting:after{content:"✦";margin-inline:.7em;color:var(--brand-yellow-hover);font-size:.9em}
-.festive-greeting-rest{font-style:normal}
-.festive-greeting-rest:before{content:"·";margin-right:.9em;opacity:.6}
+.announcement.festive-strip{
+  height:auto;min-height:30px;padding:5px 8px;
+  background:var(--brand-navy);border:0;color:var(--brand-navy-wash)
+}
+.festive-strip .announcement-track{max-width:100%;white-space:normal;text-align:center;line-height:1.55}
+.festive-greeting{color:white;font-weight:800;letter-spacing:.16em}
+.festive-greeting:before,.festive-greeting:after{content:"✦";margin-inline:.7em;color:var(--brand-yellow-on-dark);font-size:1em}
+.festive-greeting-rest{font-style:normal;margin-left:.5em;letter-spacing:.12em}
 @media(max-width:900px){
   .festive-greeting-rest{display:none}
   .festive-greeting{letter-spacing:.1em}
+}
+
+@media(max-width:360px){
+  .festive-greeting{letter-spacing:.035em}
+  .festive-greeting:before,.festive-greeting:after{margin-inline:.35em}
 }
 
 /* ---- Fairy lights under the header ------------------------------------ */
@@ -132,3 +141,6 @@
   .festive-lights i:after,.festive-baubles{animation:none!important}
 }
 @media print{.festive-lights,.festive-fall,.festive-band,.festive-toggle{display:none!important}}
+.festive-lights[data-paused=true] i:after,
+.festive-band[data-paused=true] .festive-baubles{animation:none}
+@media(prefers-reduced-motion:reduce){.festive-toggle{display:none}}

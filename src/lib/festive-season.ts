@@ -11,6 +11,12 @@ export type FestivePhase = "christmas" | "newyear";
 
 const COLOMBO_OFFSET_MINUTES = 330;
 
+/** Delay until the next date change, even when the browser uses another zone. */
+export function untilColomboMidnight(now: number): number {
+  const day = 86_400_000;
+  return day - (now + COLOMBO_OFFSET_MINUTES * 60_000) % day;
+}
+
 function colomboDate(now: Date) {
   const local = new Date(now.getTime() + COLOMBO_OFFSET_MINUTES * 60_000);
   return { year: local.getUTCFullYear(), month: local.getUTCMonth() + 1, day: local.getUTCDate() };

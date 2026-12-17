@@ -3,27 +3,41 @@
 /*
  * Christmas and New Year seasonal layer.
  *
- * Everything here renders only while festivePhase() reports a season (1 Dec –
- * 7 Jan, Colombo calendar) and only after the page has loaded in the browser,
- * so the static HTML, search metadata and prices are untouched. Decoration is
- * aria-hidden and ignores pointer input; the falling sparkles can be paused
- * from the footer and are hidden for visitors who ask for reduced motion.
- *
+ * The homepage pre-renders its current painting. Other routes initialise in
+ * the browser so cached product pages can stay independent of the season.
  * QA: add ?festive=christmas, ?festive=newyear or ?festive=off to any URL.
  */
 import Link from "next/link";
-import { useSyncExternalStore, type CSSProperties } from "react";
-import { festiveGreeting, festiveNewYear, festivePhase, type FestivePhase } from "@/lib/festive-season";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { festiveGreeting, festiveNewYear, festivePhase, untilColomboMidnight, type FestivePhase } from "@/lib/festive-season";
 
 const EFFECTS_KEY = "navigeto-festive-effects";
 const CHANGE_EVENT = "navigeto-festive-change";
+let temporaryPreference: string | null = null;
 
 export type FestiveState = { phase: FestivePhase; newYear: number; greeting: string; effects: boolean };
 
 function subscribe(onChange: () => void) {
+  // Refresh an open tab at Colombo midnight, including on return from sleep.
+  let timer: number;
+  function schedule() {
+    timer = window.setTimeout(refresh, untilColomboMidnight(Date.now()));
+  }
+  function refresh() {
+    window.clearTimeout(timer);
+    onChange();
+    schedule();
+  }
+  schedule();
+  document.addEventListener("visibilitychange", refresh);
+  window.addEventListener("pageshow", refresh);
   window.addEventListener("storage", onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
   return () => {
+    window.clearTimeout(timer);
+    document.removeEventListener("visibilitychange", refresh);
+    window.removeEventListener("pageshow", refresh);
     window.removeEventListener("storage", onChange);
     window.removeEventListener(CHANGE_EVENT, onChange);
   };
@@ -34,23 +48,36 @@ function clientSnapshot(): string {
   const override = new URLSearchParams(window.location.search).get("festive");
   const phase = override === "christmas" || override === "newyear" ? override : override === "off" ? null : festivePhase(now);
   if (!phase) return "";
-  let effects = "on";
-  try { if (window.localStorage.getItem(EFFECTS_KEY) === "off") effects = "off"; } catch { /* private browsing */ }
-  return `${phase}|${festiveNewYear(now)}|${effects}`;
+  let effects = temporaryPreference;
+  try { effects ??= window.localStorage.getItem(EFFECTS_KEY); } catch { /* Storage is optional. */ }
+  return `${phase}|${festiveNewYear(now)}|${effects === "off" ? "off" : "on"}`;
 }
 
-const serverSnapshot = () => "";
+const FestiveContext = createContext<FestiveState | null>(null);
 
-export function useFestive(): FestiveState | null {
-  const value = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
-  if (!value) return null;
+export function FestiveProvider({ children, initialDate }: { children: ReactNode; initialDate?: Date }) {
+  const initialPhase = initialDate && festivePhase(initialDate);
+  // Wait for the visitor's motion preference before starting any effects.
+  const initial = initialPhase ? `${initialPhase}|${festiveNewYear(initialDate)}|off` : "";
+  const value = useSyncExternalStore(subscribe, clientSnapshot, () => initial);
   const [phase, year, effects] = value.split("|") as [FestivePhase, string, string];
   const newYear = Number(year);
-  return { phase, newYear, greeting: festiveGreeting(phase, newYear), effects: effects === "on" };
+  const state = value ? { phase, newYear, greeting: festiveGreeting(phase, newYear), effects: effects === "on" } : null;
+  return <FestiveContext.Provider value={state}>{children}</FestiveContext.Provider>;
+}
+
+export function useFestive() {
+  return useContext(FestiveContext);
 }
 
 function setEffects(on: boolean) {
-  try { window.localStorage.setItem(EFFECTS_KEY, on ? "on" : "off"); } catch { /* private browsing */ }
+  const preference = on ? "on" : "off";
+  try {
+    window.localStorage.setItem(EFFECTS_KEY, preference);
+    temporaryPreference = null;
+  } catch {
+    temporaryPreference = preference;
+  }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -60,7 +87,7 @@ const BULBS = Array.from({ length: 28 }, (_, index) => index);
 export function FestiveLights() {
   const festive = useFestive();
   if (!festive) return null;
-  return <div className="festive-lights" aria-hidden="true">{BULBS.map((bulb) => <i key={bulb}/>)}</div>;
+  return <div className="festive-lights" data-paused={!festive.effects} aria-hidden="true">{BULBS.map((bulb) => <i key={bulb}/>)}</div>;
 }
 
 // Fixed positions and timings keep the fall calm and identical on every visit.
@@ -74,7 +101,9 @@ const FLAKES: ReadonlyArray<readonly [left: number, size: number, seconds: numbe
 /** Slow falling snow (Christmas) or confetti sparkles (New Year). Decorative only. */
 export function FestiveFall() {
   const festive = useFestive();
-  if (!festive || !festive.effects) return null;
+  const pathname = usePathname();
+  // Keep moving particles away from booking, payment and document entry.
+  if (!festive?.effects || /\/(booking|pay|apply|application)(\/|$)/.test(pathname)) return null;
   return <div className={`festive-fall festive-fall-${festive.phase}`} aria-hidden="true">
     {FLAKES.map(([left, size, seconds, delay, drift], index) => <i key={index} style={{
       "--festive-left": `${left}%`, "--festive-size": `${size}px`, "--festive-time": `${seconds}s`,
@@ -107,7 +136,7 @@ export function FestiveBand() {
   const festive = useFestive();
   if (!festive) return null;
   const christmas = festive.phase === "christmas";
-  return <section className="shell festive-band" aria-label={festive.greeting}>
+  return <section className="shell festive-band" data-paused={!festive.effects} aria-label={festive.greeting}>
     <Baubles/>
     <div className="festive-band-copy">
       <p className="eyebrow">{christmas ? "Season’s greetings from Sri Lanka" : `Happy New Year ${festive.newYear}`}</p>
@@ -129,7 +158,7 @@ export function FestiveBand() {
 export function FestiveEffectsToggle() {
   const festive = useFestive();
   if (!festive) return null;
-  return <button type="button" className="festive-toggle" aria-pressed={festive.effects} onClick={() => setEffects(!festive.effects)}>
+  return <button type="button" className="festive-toggle" onClick={() => setEffects(!festive.effects)}>
     {festive.effects ? "Pause festive effects" : "Play festive effects"}
   </button>;
 }

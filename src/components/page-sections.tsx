@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { TransferShowcase, type TransferInterest } from "./transfer-showcase";
 import { DestinationCover } from "./destination-cover";
 import { SketchArt } from "./sketch-art";
-import { FestiveBand } from "./festive-season";
+import { FestiveBand, useFestive } from "./festive-season";
 import { HolidaySketchCollections } from "./holiday-sketch-collections";
 import { BookingSearch } from "./booking-search";
 import { AvailableHotels } from "./available-hotels";
@@ -18,6 +18,8 @@ import { liveApi, type PublicSiteConfig } from "@/lib/live-api";
 import { BotTrapField } from "@/components/bot-trap-field";
 import { EnquiryRecoveryActions } from "@/components/enquiry-recovery-actions";
 import { enquiryOrigin, enquirySourcePage } from "@/lib/seo-schema";
+import { FestiveHero } from "./festive-hero";
+
 type Data={
  eyebrow:string; title:string; copy:string; action:string;
  stats:readonly (readonly [string,string])[];
@@ -92,6 +94,7 @@ export function LegalPage({kind}:{kind:"privacy"|"terms"}) {
 }
 
 export function HomeSections(){
+ const phase = useFestive()?.phase;
  const [config,setConfig]=useState<PublicSiteConfig>({});
  useEffect(()=>{let active=true;liveApi.siteConfig().then(value=>{if(active)setConfig(value)}).catch(()=>undefined);return()=>{active=false}},[]);
  const journeyMoments=[
@@ -114,7 +117,7 @@ export function HomeSections(){
   ["custom","06","Tailor-made","Your whole holiday, shaped in one conversation.","/custom-trip"],
  ] as const;
  return <>
-  <section className="editorial-hero shell">
+  {phase ? <FestiveHero phase={phase}/> : <section className="editorial-hero shell">
    <div className="editorial-hero-copy">
     <p className="eyebrow">{config.tagline || "Sri Lanka through a different lens"}</p>
     <h1>The luxury<br/>of getting<br/><em>a little lost.</em></h1>
@@ -132,7 +135,7 @@ export function HomeSections(){
     <figcaption><span>01 / THE HILL COUNTRY</span><span>Go a little further.</span></figcaption>
     <span className="editorial-photo-stamp" aria-hidden="true">SRI LANKA<br/><b>Small island.<br/>Big stories.</b><i>〰</i></span>
    </figure>
-  </section>
+  </section>}
   <div className="shell editorial-search"><BookingSearch/></div>
   <FestiveBand/>
   <section className="section shell editorial-places">

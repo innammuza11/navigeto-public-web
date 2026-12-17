@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { festiveGreeting, festiveNewYear, festivePhase } from "./festive-season.ts";
+import { festiveGreeting, festiveNewYear, festivePhase, untilColomboMidnight } from "./festive-season.ts";
 
 const at = (iso: string) => new Date(iso);
 
@@ -31,4 +31,14 @@ test("greets the year being welcomed", () => {
   assert.equal(festiveNewYear(at("2026-12-31T19:00:00Z")), 2027);
   assert.equal(festiveGreeting("christmas", 2027), "Merry Christmas & a Happy New Year 2027");
   assert.equal(festiveGreeting("newyear", 2027), "Happy New Year 2027");
+});
+
+test("open tabs refresh at the Colombo date boundary, never in a zero-delay loop", () => {
+  const before = Date.parse("2026-12-26T18:29:59.999Z");
+  assert.equal(untilColomboMidnight(before), 1);
+  assert.equal(festivePhase(new Date(before + untilColomboMidnight(before))), "newyear");
+  assert.equal(untilColomboMidnight(before + 1), 86_400_000);
+  const january = Date.parse("2027-01-07T14:30:00Z");
+  assert.equal(untilColomboMidnight(january), 4 * 60 * 60_000);
+  assert.equal(festivePhase(new Date(january + untilColomboMidnight(january))), null);
 });
