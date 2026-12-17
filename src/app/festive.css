@@ -3,9 +3,10 @@
  *
  * Every rule here targets a .festive-* element that src/components/
  * festive-season.tsx renders only between 1 Dec and 7 Jan (Colombo calendar),
- * so this file has no effect for the rest of the year. Colours come from the
- * shared --brand-* tokens: the fairy lights are the brand signature's own
- * blue, yellow, red and green. Layout, prices and booking are untouched.
+ * so this file has no effect for the rest of the year. The fir garland,
+ * fairy lights and glass baubles are rendered artwork in public/festive/
+ * (regenerate with `node scripts/festive-art.mjs`); bauble colours are the
+ * brand red, blue and yellow. Layout, prices and booking are untouched.
  */
 
 /* ---- Greeting in the top strip ---------------------------------------- */
@@ -18,81 +19,72 @@
   .festive-greeting{letter-spacing:.1em}
 }
 
-/* ---- Fairy lights under the header ------------------------------------ */
+/* ---- Fir garland with fairy lights, hung under the header -------------- */
 /* Sits in the page flow right after the sticky header (zero height, so no
    layout shift) and scrolls away with the page instead of covering content. */
-.festive-lights{
-  position:relative;z-index:5;height:0;pointer-events:none;
-  display:flex;align-items:flex-start;overflow:visible;
+.festive-garland{position:relative;z-index:5;height:0;pointer-events:none;--festive-tile:480px;--festive-drop:76px}
+.festive-garland:before,.festive-garland i{
+  content:"";position:absolute;left:0;right:0;top:-5px;height:var(--festive-drop);
+  background:url("/festive/garland.webp") 50% 0/var(--festive-tile) var(--festive-drop) repeat-x;
 }
-.festive-lights i{position:relative;flex:1 1 0;min-width:0;height:30px;--festive-bulb:var(--brand-blue)}
-.festive-lights i:nth-child(4n+2){--festive-bulb:var(--brand-yellow)}
-.festive-lights i:nth-child(4n+3){--festive-bulb:var(--brand-red)}
-.festive-lights i:nth-child(4n){--festive-bulb:var(--brand-green)}
-/* The wire: one shallow scallop per bulb. */
-.festive-lights i:before{
-  content:"";position:absolute;left:-1px;right:-1px;top:-12px;height:22px;
-  border-bottom:1.5px solid color-mix(in srgb,var(--brand-navy) 38%,transparent);
-  border-radius:0 0 50% 50%/0 0 100% 100%;
-}
-.festive-lights i:after{
-  content:"";position:absolute;left:50%;top:10px;width:9px;height:12px;margin-left:-4.5px;
-  border-radius:50% 50% 50% 50%/38% 38% 62% 62%;
-  background:var(--festive-bulb);
-  box-shadow:0 0 9px 2px color-mix(in srgb,var(--festive-bulb) 55%,transparent);
-  animation:festive-twinkle 2.8s ease-in-out infinite;
-}
-.festive-lights i:nth-child(3n+1):after{animation-delay:-.9s}
-.festive-lights i:nth-child(3n+2):after{animation-delay:-1.8s}
-@media(max-width:1100px){.festive-lights i:nth-child(n+21){display:none}}
-@media(max-width:720px){
-  .festive-lights i{height:24px}
-  .festive-lights i:nth-child(n+13){display:none}
-  .festive-lights i:before{top:-14px}
-  .festive-lights i:after{top:7px;width:7px;height:10px;margin-left:-3.5px}
-}
+.festive-garland i{background-image:url("/festive/lights-a.webp");animation:festive-twinkle 3.2s ease-in-out infinite}
+.festive-garland i+i{background-image:url("/festive/lights-b.webp");animation-delay:-1.6s}
+@media(max-width:720px){.festive-garland{--festive-tile:330px;--festive-drop:52px}}
 @keyframes festive-twinkle{
-  0%,100%{opacity:1;filter:brightness(1.08)}
-  50%{opacity:.5;filter:brightness(.92)}
+  0%,100%{opacity:1}
+  50%{opacity:.35}
 }
 
-/* ---- Falling snow / New Year sparkles --------------------------------- */
-.festive-fall{position:fixed;inset:0;z-index:55;overflow:hidden;pointer-events:none;contain:strict}
+/* ---- Falling snow (three depths) / New Year foil confetti -------------- */
+.festive-fall{position:fixed;inset:0;z-index:55;overflow:hidden;pointer-events:none;contain:strict;perspective:600px}
 .festive-fall i{
-  position:absolute;top:-24px;left:var(--festive-left);
+  position:absolute;top:-30px;left:var(--festive-left);
   width:var(--festive-size);height:var(--festive-size);
   border-radius:50%;
-  background:#fff;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--brand-blue) 26%,transparent),0 0 9px 1px color-mix(in srgb,var(--brand-blue) 34%,transparent);
-  opacity:.85;
+  /* A lit, slightly blue-shadowed flake so it reads on the white page. */
+  background:radial-gradient(circle at 38% 32%,#fff 0 28%,#edf5fc 52%,rgba(160,194,226,.6) 74%,rgba(160,194,226,0) 100%);
+  filter:blur(var(--festive-blur)) drop-shadow(0 1px 2px rgba(34,28,86,.22));
+  opacity:var(--festive-opacity);
   animation:festive-fall var(--festive-time) linear var(--festive-delay) infinite;
   will-change:transform;
 }
-.festive-fall-newyear i{
-  border-radius:2px;box-shadow:none;opacity:.6;
-  background:var(--brand-yellow);
-}
-.festive-fall-newyear i:nth-child(4n+1){background:var(--brand-blue)}
-.festive-fall-newyear i:nth-child(4n+2){background:var(--brand-red)}
-.festive-fall-newyear i:nth-child(4n+3){background:var(--brand-green)}
 @keyframes festive-fall{
-  0%{transform:translate3d(0,0,0) rotate(0)}
-  50%{transform:translate3d(var(--festive-drift),52vh,0) rotate(180deg)}
-  100%{transform:translate3d(0,calc(100vh + 48px),0) rotate(360deg)}
+  0%{transform:translate3d(0,0,0)}
+  25%{transform:translate3d(var(--festive-drift),26vh,0)}
+  50%{transform:translate3d(0,52vh,0)}
+  75%{transform:translate3d(calc(var(--festive-drift)*-1),78vh,0)}
+  100%{transform:translate3d(0,calc(100vh + 60px),0)}
 }
-@media(max-width:720px){.festive-fall i:nth-child(n+9){display:none}}
+.festive-fall-newyear i{
+  height:calc(var(--festive-size)*.62);border-radius:1.5px;
+  background:linear-gradient(120deg,#fff3b8,var(--brand-yellow) 45%,#a86e00);
+  filter:blur(var(--festive-blur)) drop-shadow(0 2px 2px rgba(34,28,86,.2));
+  animation-name:festive-tumble;
+}
+.festive-fall-newyear i:nth-child(4n+1){background:linear-gradient(120deg,#c9e8ff,var(--brand-blue) 45%,#0c3f66)}
+.festive-fall-newyear i:nth-child(4n+2){background:linear-gradient(120deg,#ffc2cd,var(--brand-red) 45%,#6d0a1e)}
+.festive-fall-newyear i:nth-child(4n+3){background:linear-gradient(120deg,#e9edf5,#b9c2d4 45%,#6f7a92)}
+@keyframes festive-tumble{
+  0%{transform:translate3d(0,0,0) rotateX(0) rotateY(0) rotateZ(0)}
+  50%{transform:translate3d(var(--festive-drift),52vh,0) rotateX(540deg) rotateY(200deg) rotateZ(40deg)}
+  100%{transform:translate3d(0,calc(100vh + 60px),0) rotateX(1080deg) rotateY(400deg) rotateZ(-30deg)}
+}
+@media(max-width:720px){.festive-fall i:nth-child(n+13){display:none}}
 
 /* ---- Homepage greeting card ------------------------------------------- */
 .festive-band{
   position:relative;overflow:hidden;
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:28px 48px;
-  margin-top:34px;padding:40px 190px 40px 46px;
-  border:1px solid var(--line);border-radius:6px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:28px 44px;
+  min-height:236px;margin-top:34px;padding:40px 318px 40px 46px;
+  border:1px solid color-mix(in srgb,var(--brand-yellow) 30%,var(--line));border-radius:10px;
   color:var(--brand-navy);
   background:
-    radial-gradient(circle at 12% 0,color-mix(in srgb,var(--brand-yellow) 20%,transparent),transparent 46%),
-    radial-gradient(circle at 92% 100%,color-mix(in srgb,var(--brand-red) 9%,transparent),transparent 44%),
-    linear-gradient(120deg,var(--brand-yellow-soft),#fff 55%,var(--brand-red-soft));
+    radial-gradient(circle at 9% 18%,rgba(255,214,120,.5),transparent 9%),
+    radial-gradient(circle at 21% 86%,rgba(255,196,84,.34),transparent 11%),
+    radial-gradient(circle at 46% 8%,rgba(255,226,150,.36),transparent 8%),
+    radial-gradient(circle at 63% 92%,rgba(215,25,63,.1),transparent 13%),
+    linear-gradient(115deg,var(--brand-yellow-soft),#fff 52%,var(--brand-red-soft));
+  box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(34,28,86,.05),0 18px 44px -18px rgba(34,28,86,.28);
 }
 .festive-band-copy h2{
   margin:0 0 12px;
@@ -108,14 +100,18 @@
 .festive-band-actions .button{gap:8px}
 .festive-band-link{font-size:13px;font-weight:700;color:var(--brand-blue-deep)}
 .festive-band-link:hover{text-decoration:underline}
-.festive-baubles{position:absolute;top:0;right:26px;color:var(--brand-navy);transform-origin:50% 0;animation:festive-sway 6s ease-in-out infinite}
-@keyframes festive-sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.festive-sprig{
+  position:absolute;top:0;right:0;width:300px;height:auto;
+  transform-origin:100% 0;animation:festive-sway 7s ease-in-out infinite;
+}
+@keyframes festive-sway{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(.9deg)}}
 @media(max-width:1000px){
-  .festive-band{grid-template-columns:1fr;padding:34px 150px 34px 30px}
+  .festive-band{grid-template-columns:1fr;padding:36px 250px 36px 30px}
+  .festive-sprig{width:240px}
 }
 @media(max-width:720px){
-  .festive-band{margin-top:22px;padding:86px 22px 28px}
-  .festive-baubles{right:10px;width:104px;height:auto}
+  .festive-band{margin-top:22px;padding:132px 22px 28px;min-height:0}
+  .festive-sprig{width:200px}
   .festive-band-actions{justify-items:stretch}
   .festive-band-actions .button{width:100%}
 }
@@ -129,6 +125,6 @@
 
 @media(prefers-reduced-motion:reduce){
   .festive-fall{display:none}
-  .festive-lights i:after,.festive-baubles{animation:none!important}
+  .festive-garland i,.festive-sprig{animation:none!important}
 }
-@media print{.festive-lights,.festive-fall,.festive-band,.festive-toggle{display:none!important}}
+@media print{.festive-garland,.festive-fall,.festive-band,.festive-toggle{display:none!important}}

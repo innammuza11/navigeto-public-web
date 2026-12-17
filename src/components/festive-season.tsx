@@ -54,52 +54,43 @@ function setEffects(on: boolean) {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-const BULBS = Array.from({ length: 28 }, (_, index) => index);
-
-/** A string of fairy lights in the four brand colours, hung under the header. */
+/** A fir garland with glass baubles and two sets of twinkling fairy lights, hung under the header. */
 export function FestiveLights() {
   const festive = useFestive();
   if (!festive) return null;
-  return <div className="festive-lights" aria-hidden="true">{BULBS.map((bulb) => <i key={bulb}/>)}</div>;
+  return <div className="festive-garland" aria-hidden="true"><i/><i/></div>;
 }
 
 // Fixed positions and timings keep the fall calm and identical on every visit.
-const FLAKES: ReadonlyArray<readonly [left: number, size: number, seconds: number, delay: number, drift: number]> = [
-  [4, 7, 19, -3, 18], [11, 10, 26, -14, -22], [19, 6, 17, -8, 14], [27, 9, 23, -19, -12],
-  [35, 7, 21, -1, 20], [43, 11, 28, -11, -18], [51, 6, 18, -6, 12], [59, 9, 24, -16, -20],
-  [67, 7, 20, -9, 16], [75, 10, 27, -21, -14], [83, 6, 18, -4, 22], [90, 9, 22, -13, -16],
-  [96, 7, 25, -17, 10], [47, 8, 30, -24, -10],
+// depth 0 = far (small, sharp, slow) … 2 = near (large, out of focus, faster).
+const FLAKES: ReadonlyArray<readonly [left: number, depth: 0 | 1 | 2, seconds: number, delay: number, drift: number]> = [
+  [3, 1, 21, -3, 22], [9, 0, 30, -14, -14], [15, 2, 15, -8, 34], [22, 0, 28, -19, 12],
+  [28, 1, 23, -1, -24], [35, 0, 32, -11, 16], [41, 2, 16, -6, -38], [48, 1, 22, -16, 20],
+  [54, 0, 29, -9, -12], [61, 1, 24, -21, 26], [67, 2, 14, -4, 30], [73, 0, 31, -13, -16],
+  [79, 1, 20, -17, -22], [85, 0, 27, -24, 14], [91, 2, 17, -10, -32], [96, 1, 25, -5, 18],
+  [12, 0, 33, -27, 10], [32, 1, 26, -22, -18], [58, 0, 34, -2, 12], [76, 1, 19, -12, 24],
+  [45, 0, 28, -20, -10], [88, 0, 30, -7, 16], [19, 1, 22, -15, -20], [64, 2, 18, -18, 28],
 ];
+const DEPTHS = [
+  { size: [4, 6], blur: 0, opacity: 0.8 },
+  { size: [8, 11], blur: 0.5, opacity: 0.9 },
+  { size: [15, 21], blur: 2.4, opacity: 0.75 },
+] as const;
 
-/** Slow falling snow (Christmas) or confetti sparkles (New Year). Decorative only. */
+/** Slow falling snow at three depths (Christmas) or tumbling foil confetti (New Year). Decorative only. */
 export function FestiveFall() {
   const festive = useFestive();
   if (!festive || !festive.effects) return null;
   return <div className={`festive-fall festive-fall-${festive.phase}`} aria-hidden="true">
-    {FLAKES.map(([left, size, seconds, delay, drift], index) => <i key={index} style={{
-      "--festive-left": `${left}%`, "--festive-size": `${size}px`, "--festive-time": `${seconds}s`,
-      "--festive-delay": `${delay}s`, "--festive-drift": `${drift}px`,
-    } as CSSProperties}/>)}
+    {FLAKES.map(([left, depth, seconds, delay, drift], index) => {
+      const { size, blur, opacity } = DEPTHS[depth];
+      return <i key={index} style={{
+        "--festive-left": `${left}%`, "--festive-size": `${size[index % 2]}px`, "--festive-time": `${seconds}s`,
+        "--festive-delay": `${delay}s`, "--festive-drift": `${drift}px`,
+        "--festive-blur": `${blur}px`, "--festive-opacity": opacity,
+      } as CSSProperties}/>;
+    })}
   </div>;
-}
-
-function Baubles() {
-  return <svg className="festive-baubles" viewBox="0 0 150 132" width="150" height="132" aria-hidden="true" focusable="false">
-    <g fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity=".45">
-      <path d="M30 0v46M78 0v74M124 0v32"/>
-    </g>
-    <g>
-      <rect x="25" y="44" width="10" height="7" rx="2" fill="var(--brand-navy)" opacity=".55"/>
-      <circle cx="30" cy="68" r="19" fill="var(--brand-blue)"/>
-      <path d="M19 61a14 14 0 0 1 12-8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity=".6"/>
-      <rect x="73" y="72" width="10" height="7" rx="2" fill="var(--brand-navy)" opacity=".55"/>
-      <circle cx="78" cy="101" r="24" fill="var(--brand-red)"/>
-      <path d="M64 92a18 18 0 0 1 15-10" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity=".6"/>
-      <rect x="119" y="30" width="10" height="7" rx="2" fill="var(--brand-navy)" opacity=".55"/>
-      <circle cx="124" cy="52" r="16" fill="var(--brand-yellow)"/>
-      <path d="M115 46a12 12 0 0 1 10-7" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity=".7"/>
-    </g>
-  </svg>;
 }
 
 /** Homepage greeting card, shown under the search panel during the season. */
@@ -108,7 +99,8 @@ export function FestiveBand() {
   if (!festive) return null;
   const christmas = festive.phase === "christmas";
   return <section className="shell festive-band" aria-label={festive.greeting}>
-    <Baubles/>
+    {/* eslint-disable-next-line @next/next/no-img-element -- small decorative artwork, served as-is */}
+    <img className="festive-sprig" src="/festive/sprig.webp" width={300} height={236} alt="" aria-hidden="true" loading="lazy" decoding="async"/>
     <div className="festive-band-copy">
       <p className="eyebrow">{christmas ? "Season’s greetings from Sri Lanka" : `Happy New Year ${festive.newYear}`}</p>
       {christmas
