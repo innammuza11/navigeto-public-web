@@ -11,6 +11,7 @@ import { displayCurrencies, useCurrency } from "@/components/currency-context";
 import { NaviChat } from "@/components/navi-chat";
 import { MarketingTracker } from "@/components/marketing-tracker";
 import { EnquiryBar } from "@/components/enquiry-bar";
+import { FestiveEffectsToggle, FestiveFall, FestiveLights, useFestive } from "@/components/festive-season";
 import { liveApi, type PublicSiteConfig } from "@/lib/live-api";
 import { nav } from "@/lib/site-data";
 import access from "@/components/partner-access.module.css";
@@ -35,6 +36,8 @@ export function Header({ config = DEFAULT_CONFIG }: { config?: PublicSiteConfig 
   const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const primaryNav = nav.filter(([, href]) => ["/flights", "/hotels", "/tours", "/group-tours", "/visas", "/transfers", "/custom-trip"].includes(href));
+  const festive = useFestive();
+  const announcement = config.announcement_text || DEFAULT_CONFIG.announcement_text;
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   useEffect(() => {
     if (!open) return;
@@ -52,7 +55,7 @@ export function Header({ config = DEFAULT_CONFIG }: { config?: PublicSiteConfig 
     };
   }, [open]);
   return <>
-    <div className="announcement"><div className="announcement-track"><span>{config.announcement_text || DEFAULT_CONFIG.announcement_text}</span><span aria-hidden="true">SRI LANKA · BEAUTIFULLY CONNECTED · WORLDWIDE</span><span aria-hidden="true">{config.announcement_text || DEFAULT_CONFIG.announcement_text}</span><span aria-hidden="true">SRI LANKA · BEAUTIFULLY CONNECTED · WORLDWIDE</span></div></div>
+    <div className="announcement"><div className="announcement-track"><span>{festive ? <><b className="festive-greeting">{festive.greeting}</b><i className="festive-greeting-rest">{announcement}</i></> : announcement}</span><span aria-hidden="true">SRI LANKA · BEAUTIFULLY CONNECTED · WORLDWIDE</span><span aria-hidden="true">{config.announcement_text || DEFAULT_CONFIG.announcement_text}</span><span aria-hidden="true">SRI LANKA · BEAUTIFULLY CONNECTED · WORLDWIDE</span></div></div>
     <header ref={headerRef} className="site-header brand-signature">
       <div className={access.bar}>
         <nav className={`shell ${access.barInner}`} aria-label="Partner account">
@@ -79,6 +82,7 @@ export function Header({ config = DEFAULT_CONFIG }: { config?: PublicSiteConfig 
       </div>
       {open && <nav id="site-navigation" className="mobile-nav" aria-label="All navigation" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== menuRef.current) setOpen(false); }}>{nav.map(([label, href]) => <Link onClick={() => setOpen(false)} key={href} href={href} aria-current={isCurrent(href) ? "page" : undefined}>{label}<span aria-hidden="true">→</span></Link>)}</nav>}
     </header>
+    <FestiveLights/>
   </>;
 }
 
@@ -89,7 +93,7 @@ export function Footer({ config = DEFAULT_CONFIG }: { config?: PublicSiteConfig 
     <div><h4>Company</h4><Link href="/about">About Navigeto</Link><a href="/guest-album">Guest album</a><Link href="/reviews">Reviews</Link><Link href="/contact">Contact</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
     <div><h4>Partners &amp; Navigeto One</h4><Link href="/partners">Register as a partner</Link><a href="https://admin.navigeto.com/partner/login">Partner sign in</a><Link href="/one">Navigeto One for agencies</Link></div>
     <div><h4>Contact</h4><a href={`tel:${String(config.phone || DEFAULT_CONFIG.phone).replace(/[^+\d]/g, "")}`}>{config.phone || DEFAULT_CONFIG.phone}</a><a href={`mailto:${config.email || DEFAULT_CONFIG.email}`}>{config.email || DEFAULT_CONFIG.email}</a><span>{config.office_address || DEFAULT_CONFIG.office_address}</span></div>
-  </div><div className="shell footer-bottom"><span>© 2026 Navigeto Travels (Pvt) Ltd.</span><span>Live services powered by Navigeto One Enterprise.</span></div></footer>;
+  </div><div className="shell footer-bottom"><span>© 2026 Navigeto Travels (Pvt) Ltd.</span><FestiveEffectsToggle/><span>Live services powered by Navigeto One Enterprise.</span></div></footer>;
 }
 
 export function SiteShell({children, hideNavi = false}:{children:React.ReactNode;hideNavi?:boolean}) {
@@ -99,5 +103,5 @@ export function SiteShell({children, hideNavi = false}:{children:React.ReactNode
     liveApi.siteConfig().then((value) => { if (active) setConfig({ ...DEFAULT_CONFIG, ...value }); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
-  return <div className="editorial-site"><a className="skip-link" href="#main-content">Skip to content</a><MarketingTracker config={config}/><Header config={config}/><main id="main-content" tabIndex={-1}>{children}</main><Footer config={config}/><EnquiryBar whatsappNumber={String(config.whatsapp_number || DEFAULT_CONFIG.whatsapp_number)}/>{!hideNavi && config.assistant_enabled !== false && <NaviChat/>}</div>;
+  return <div className="editorial-site"><a className="skip-link" href="#main-content">Skip to content</a><MarketingTracker config={config}/><FestiveFall/><Header config={config}/><main id="main-content" tabIndex={-1}>{children}</main><Footer config={config}/><EnquiryBar whatsappNumber={String(config.whatsapp_number || DEFAULT_CONFIG.whatsapp_number)}/>{!hideNavi && config.assistant_enabled !== false && <NaviChat/>}</div>;
 }

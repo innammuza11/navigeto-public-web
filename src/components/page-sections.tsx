@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { TransferShowcase, type TransferInterest } from "./transfer-showcase";
 import { DestinationCover } from "./destination-cover";
 import { SketchArt } from "./sketch-art";
+import { FestiveBand } from "./festive-season";
 import { HolidaySketchCollections } from "./holiday-sketch-collections";
 import { BookingSearch } from "./booking-search";
 import { AvailableHotels } from "./available-hotels";
@@ -133,6 +134,7 @@ export function HomeSections(){
    </figure>
   </section>
   <div className="shell editorial-search"><BookingSearch/></div>
+  <FestiveBand/>
   <section className="section shell editorial-places">
    <div className="editorial-section-heading"><div><p className="eyebrow">A place for every feeling</p><h2>Places to feel.</h2></div><Link href="/tours">Explore the island ↗</Link></div>
    <div className="editorial-places-grid">{journeyMoments.slice(0,3).map(([kind,label,description,href],index)=><Link key={kind} href={href} className={`editorial-place editorial-place-${kind}`}><div className={`editorial-place-photo journey-card-${kind}`}/><div><span>0{index+1}</span><h3>{label}</h3><b aria-hidden="true">↗</b></div><p>{description}</p></Link>)}</div>

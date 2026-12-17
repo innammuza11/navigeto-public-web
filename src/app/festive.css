@@ -1,0 +1,134 @@
+/*
+ * Christmas and New Year seasonal layer — loaded last.
+ *
+ * Every rule here targets a .festive-* element that src/components/
+ * festive-season.tsx renders only between 1 Dec and 7 Jan (Colombo calendar),
+ * so this file has no effect for the rest of the year. Colours come from the
+ * shared --brand-* tokens: the fairy lights are the brand signature's own
+ * blue, yellow, red and green. Layout, prices and booking are untouched.
+ */
+
+/* ---- Greeting in the top strip ---------------------------------------- */
+.festive-greeting{color:var(--brand-navy);font-weight:800;letter-spacing:.16em}
+.festive-greeting:before,.festive-greeting:after{content:"✦";margin-inline:.7em;color:var(--brand-yellow-hover);font-size:.9em}
+.festive-greeting-rest{font-style:normal}
+.festive-greeting-rest:before{content:"·";margin-right:.9em;opacity:.6}
+@media(max-width:900px){
+  .festive-greeting-rest{display:none}
+  .festive-greeting{letter-spacing:.1em}
+}
+
+/* ---- Fairy lights under the header ------------------------------------ */
+/* Sits in the page flow right after the sticky header (zero height, so no
+   layout shift) and scrolls away with the page instead of covering content. */
+.festive-lights{
+  position:relative;z-index:5;height:0;pointer-events:none;
+  display:flex;align-items:flex-start;overflow:visible;
+}
+.festive-lights i{position:relative;flex:1 1 0;min-width:0;height:30px;--festive-bulb:var(--brand-blue)}
+.festive-lights i:nth-child(4n+2){--festive-bulb:var(--brand-yellow)}
+.festive-lights i:nth-child(4n+3){--festive-bulb:var(--brand-red)}
+.festive-lights i:nth-child(4n){--festive-bulb:var(--brand-green)}
+/* The wire: one shallow scallop per bulb. */
+.festive-lights i:before{
+  content:"";position:absolute;left:-1px;right:-1px;top:-12px;height:22px;
+  border-bottom:1.5px solid color-mix(in srgb,var(--brand-navy) 38%,transparent);
+  border-radius:0 0 50% 50%/0 0 100% 100%;
+}
+.festive-lights i:after{
+  content:"";position:absolute;left:50%;top:10px;width:9px;height:12px;margin-left:-4.5px;
+  border-radius:50% 50% 50% 50%/38% 38% 62% 62%;
+  background:var(--festive-bulb);
+  box-shadow:0 0 9px 2px color-mix(in srgb,var(--festive-bulb) 55%,transparent);
+  animation:festive-twinkle 2.8s ease-in-out infinite;
+}
+.festive-lights i:nth-child(3n+1):after{animation-delay:-.9s}
+.festive-lights i:nth-child(3n+2):after{animation-delay:-1.8s}
+@media(max-width:1100px){.festive-lights i:nth-child(n+21){display:none}}
+@media(max-width:720px){
+  .festive-lights i{height:24px}
+  .festive-lights i:nth-child(n+13){display:none}
+  .festive-lights i:before{top:-14px}
+  .festive-lights i:after{top:7px;width:7px;height:10px;margin-left:-3.5px}
+}
+@keyframes festive-twinkle{
+  0%,100%{opacity:1;filter:brightness(1.08)}
+  50%{opacity:.5;filter:brightness(.92)}
+}
+
+/* ---- Falling snow / New Year sparkles --------------------------------- */
+.festive-fall{position:fixed;inset:0;z-index:55;overflow:hidden;pointer-events:none;contain:strict}
+.festive-fall i{
+  position:absolute;top:-24px;left:var(--festive-left);
+  width:var(--festive-size);height:var(--festive-size);
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--brand-blue) 26%,transparent),0 0 9px 1px color-mix(in srgb,var(--brand-blue) 34%,transparent);
+  opacity:.85;
+  animation:festive-fall var(--festive-time) linear var(--festive-delay) infinite;
+  will-change:transform;
+}
+.festive-fall-newyear i{
+  border-radius:2px;box-shadow:none;opacity:.6;
+  background:var(--brand-yellow);
+}
+.festive-fall-newyear i:nth-child(4n+1){background:var(--brand-blue)}
+.festive-fall-newyear i:nth-child(4n+2){background:var(--brand-red)}
+.festive-fall-newyear i:nth-child(4n+3){background:var(--brand-green)}
+@keyframes festive-fall{
+  0%{transform:translate3d(0,0,0) rotate(0)}
+  50%{transform:translate3d(var(--festive-drift),52vh,0) rotate(180deg)}
+  100%{transform:translate3d(0,calc(100vh + 48px),0) rotate(360deg)}
+}
+@media(max-width:720px){.festive-fall i:nth-child(n+9){display:none}}
+
+/* ---- Homepage greeting card ------------------------------------------- */
+.festive-band{
+  position:relative;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:28px 48px;
+  margin-top:34px;padding:40px 190px 40px 46px;
+  border:1px solid var(--line);border-radius:6px;
+  color:var(--brand-navy);
+  background:
+    radial-gradient(circle at 12% 0,color-mix(in srgb,var(--brand-yellow) 20%,transparent),transparent 46%),
+    radial-gradient(circle at 92% 100%,color-mix(in srgb,var(--brand-red) 9%,transparent),transparent 44%),
+    linear-gradient(120deg,var(--brand-yellow-soft),#fff 55%,var(--brand-red-soft));
+}
+.festive-band-copy h2{
+  margin:0 0 12px;
+  font:400 clamp(32px,3.6vw,50px)/1.08 var(--font-serif),serif;letter-spacing:-.03em;color:var(--brand-navy);
+}
+.festive-band-copy h2 em{
+  color:var(--brand-green);font-style:italic;
+  background:linear-gradient(transparent 70%,color-mix(in srgb,var(--brand-yellow) 42%,transparent) 70% 92%,transparent 92%);
+  padding-inline:.04em;
+}
+.festive-band-copy>p:last-child{margin:0;max-width:560px;color:var(--muted);font-size:15px;line-height:1.7}
+.festive-band-actions{display:grid;justify-items:start;gap:14px}
+.festive-band-actions .button{gap:8px}
+.festive-band-link{font-size:13px;font-weight:700;color:var(--brand-blue-deep)}
+.festive-band-link:hover{text-decoration:underline}
+.festive-baubles{position:absolute;top:0;right:26px;color:var(--brand-navy);transform-origin:50% 0;animation:festive-sway 6s ease-in-out infinite}
+@keyframes festive-sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@media(max-width:1000px){
+  .festive-band{grid-template-columns:1fr;padding:34px 150px 34px 30px}
+}
+@media(max-width:720px){
+  .festive-band{margin-top:22px;padding:86px 22px 28px}
+  .festive-baubles{right:10px;width:104px;height:auto}
+  .festive-band-actions{justify-items:stretch}
+  .festive-band-actions .button{width:100%}
+}
+
+/* ---- Footer ----------------------------------------------------------- */
+.festive-toggle{
+  appearance:none;border:0;background:none;padding:0;cursor:pointer;
+  font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;
+}
+.festive-toggle:hover{color:var(--brand-blue-deep)}
+
+@media(prefers-reduced-motion:reduce){
+  .festive-fall{display:none}
+  .festive-lights i:after,.festive-baubles{animation:none!important}
+}
+@media print{.festive-lights,.festive-fall,.festive-band,.festive-toggle{display:none!important}}
