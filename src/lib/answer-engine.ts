@@ -39,7 +39,7 @@ export const HUB_FAQS: Record<"/" | "/tours" | "/visas", { heading: string; faqs
       { q: "Can I change a tour itinerary?", a: "Yes. Every private tour can be adjusted: add or remove nights, change hotels or slow the pace. Use \"Get a quote for these choices\" on any tour page, or send your changes on WhatsApp." },
       { q: "What is the difference between private and group tours?", a: "A private tour runs only for your party, on the dates you choose. Group departures have fixed dates and are shared with other travellers." },
       { q: "Which hotels are used on the tours?", a: "Each tour shows a hotel standard, such as 3, 4 or 5 star, and your quotation names the hotels for each night. You can ask for alternatives at any point." },
-      { q: "Do you offer tours outside Sri Lanka?", a: "Yes. Alongside Sri Lanka we offer holidays to destinations such as Malaysia, Singapore, Thailand, Vietnam and the United Arab Emirates, with flights and hotels arranged together." },
+      { q: "Do you offer tours outside Sri Lanka?", a: "Yes. Our ready-made tours outside Sri Lanka are listed on the International Tours page. For other destinations, such as Malaysia, Thailand, Vietnam and the United Arab Emirates, send us your dates and we will plan a holiday on request, with flights and hotels arranged together." },
     ],
   },
   "/visas": {
