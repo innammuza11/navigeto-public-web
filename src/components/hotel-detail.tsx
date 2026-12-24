@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Money } from "@/components/money";
 import {
   HotelRate,
+  HotelSearchResult,
   liveApi,
   PublicHotel,
   PublicHotelRoom,
@@ -41,6 +42,9 @@ const phoneHref = (value: string) => `tel:${value.replace(/[^\d+]/g, "")}`;
 export function HotelDetail({ slug, initialHotel }: { slug: string; initialHotel?: PublicHotel | null }) {
   const [hotel, setHotel] = useState<PublicHotel | null>(null);
   const [rates, setRates] = useState<HotelRate[]>([]);
+  /** Why this hotel has no price for these dates, when the service says it is on request. */
+  const [onRequest, setOnRequest] = useState("");
+  const [asking, setAsking] = useState(false);
   const [selected, setSelected] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -91,10 +95,11 @@ export function HotelDetail({ slug, initialHotel }: { slug: string; initialHotel
         meal_plan: params.get("meal_plan") === "any" ? undefined : params.get("meal_plan") || undefined,
         market: params.get("market") || "All Markets",
         max_results: 100,
-      }).catch(() => ({ results: [] as HotelRate[], meta: {} }));
+      }).catch((): HotelSearchResult => ({ results: [], meta: {} }));
       if (!active) return;
       const hotelKey = normalize(result.hotel_name);
       setRates(response.results.filter((rate) => normalize(rate.hotel_name) === hotelKey));
+      setOnRequest(response.on_request?.find((row) => normalize(row.hotel_name) === hotelKey)?.message || "");
     }).catch((reason) => {
       if (active) setError(reason instanceof Error ? reason.message : "This hotel page could not be loaded.");
     }).finally(() => {
@@ -127,6 +132,9 @@ export function HotelDetail({ slug, initialHotel }: { slug: string; initialHotel
   }
 
   if (hotelPartyStatus(query).kind !== "automatic") return <HotelManualQuote selection={{ ...query, hotel_name: hotel.hotel_name }}/>;
+
+  if (asking) return <HotelManualQuote selection={{ ...query, hotel_name: hotel.hotel_name }} reason={onRequest} onBack={() => setAsking(false)}/>;
+  const ask = () => setAsking(true);
 
   const gallery = hotel.gallery.length
     ? hotel.gallery.slice(0, 3)
@@ -185,9 +193,10 @@ export function HotelDetail({ slug, initialHotel }: { slug: string; initialHotel
       </div>
       <aside className="sticky-summary">
         <p>{query.checkin} → {query.checkout}</p>
-        {lowestRate ? <Money value={lowestRate.total_amount} currency={lowestRate.currency}/> : <b>Rates on request</b>}
+        {lowestRate ? <Money value={lowestRate.total_amount} currency={lowestRate.currency}/> : <b>{onRequest ? "Price on request" : "Rates on request"}</b>}
+        {onRequest && <p>{onRequest.replace(/^Price on request: \w/, (start) => start.slice(-1).toUpperCase())}</p>}
         <small>{query.rooms} room · {query.adults} adults · live availability rechecked before confirmation</small>
-        <a className="button button-gold" href="#rooms">View room categories</a>
+        {onRequest ? <button type="button" className="button button-gold" onClick={ask}>Ask for a quote</button> : <a className="button button-gold" href="#rooms">View room categories</a>}
         <span>✓ Approved Hotel Master profile</span>
       </aside>
     </section>
@@ -210,13 +219,13 @@ export function HotelDetail({ slug, initialHotel }: { slug: string; initialHotel
             {matchingRate && <small>✓ {matchingRate.meal_plan || "Room basis confirmed before booking"}</small>}
           </div>
           <div>
-            {matchingRate ? <Money value={matchingRate.total_amount} currency={matchingRate.currency}/> : <b>Check live rates</b>}
+            {matchingRate ? <Money value={matchingRate.total_amount} currency={matchingRate.currency}/> : <b>{onRequest ? "Price on request" : "Check live rates"}</b>}
             <small>{matchingRate ? `${matchingRate.nights} nights · ${matchingRate.rooms} room` : "Availability confirmed on request"}</small>
             <button onClick={() => setSelected(index)}>{selected === index ? "Selected ✓" : "Select room"}</button>
           </div>
         </article>;
       })}</div>
-      {selectedRoom && <div className="selection-bar"><div><span>{selectedRoom.room_name}</span>{selectedRate ? <Money value={selectedRate.total_amount} currency={selectedRate.currency}/> : <b>Request current rates</b>}</div><Link href={selectedRate ? "/hotels/booking" : searchHref} className="button button-gold" onClick={saveRoom}>{selectedRate ? "Continue to booking →" : "Check live rates →"}</Link></div>}
+      {selectedRoom && <div className="selection-bar"><div><span>{selectedRoom.room_name}</span>{selectedRate ? <Money value={selectedRate.total_amount} currency={selectedRate.currency}/> : <b>Request current rates</b>}</div>{onRequest && !selectedRate ? <button type="button" className="button button-gold" onClick={ask}>Ask for a quote →</button> : <Link href={selectedRate ? "/hotels/booking" : searchHref} className="button button-gold" onClick={saveRoom}>{selectedRate ? "Continue to booking →" : "Check live rates →"}</Link>}</div>}
     </div></section>
 
     <section className="section shell" id="policies"><div className="split">

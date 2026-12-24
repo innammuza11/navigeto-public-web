@@ -81,6 +81,18 @@ export type HotelRate = {
   cover_image_url?: string | null;
 };
 
+/** A hotel open for the dates whose room rate leaves out a compulsory charge, so no total may be shown. */
+export type HotelOnRequest = {
+  hotel_name: string;
+  destination?: string;
+  hotel_category?: string;
+  message: string;
+  public_slug?: string | null;
+  cover_image_url?: string | null;
+};
+
+export type HotelSearchResult = { results: HotelRate[]; on_request?: HotelOnRequest[]; meta: Record<string, unknown> };
+
 export type HotelStartingRate = {
   hotel_id: string;
   hotel_name: string;
@@ -308,7 +320,7 @@ export const liveApi = {
     return data as { provider_connected: boolean; mode?: "test" | "live"; offers: FlightOffer[]; message?: string };
   },
   hotels: (payload: Record<string, unknown>) =>
-    invoke<{ results: HotelRate[]; meta: Record<string, unknown> }>("customer-hotels", payload, "search"),
+    invoke<HotelSearchResult>("customer-hotels", payload, "search"),
   hotelStartingRates: (payload: Record<string, unknown> = {}) =>
     invoke<{ results: HotelStartingRate[]; meta: Record<string, unknown> }>(
       "customer-hotels",
