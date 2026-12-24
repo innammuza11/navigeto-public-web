@@ -14,6 +14,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GroupDepartures } from "./group-departures";
 import { HolidaySketchCollections } from "./holiday-sketch-collections";
+import { HotelsOnRequest } from "@/components/hotels-on-request";
 import { HotelManualQuote } from "@/components/hotel-manual-quote";
 import { EnquiryRecoveryActions } from "@/components/enquiry-recovery-actions";
 import { hotelPartyStatus } from "@/lib/hotel-party-policy";
@@ -31,6 +32,7 @@ import { Money } from "@/components/money";
 import { InteractiveItineraryMap, type ItineraryDay } from "@/components/interactive-itinerary-map";
 import {
   FlightOffer,
+  HotelOnRequest,
   HotelRate,
   liveApi,
   loadSelection,
@@ -180,15 +182,17 @@ export function FlightResults(){
 }
 
 export function HotelResults(){
- const [manualSelection,setManualSelection]=useState<(CheckoutSelection & {q?:string})|null>(null);
+ const [manualSelection,setManualSelection]=useState<(CheckoutSelection & {q?:string;reason?:string})|null>(null);
+ const [onRequest,setOnRequest]=useState<{hotels:HotelOnRequest[];total:number}>({hotels:[],total:0});
  const [sort,setSort]=useState<"price"|"name">("price"); const [rates,setRates]=useState<HotelRate[]>([]); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [search,setSearch]=useState("");
- useEffect(()=>{const p=new URLSearchParams(window.location.search);const dates=hotelSearchDates(p);if(dates.error){queueMicrotask(()=>{setError(dates.error);setLoading(false);});return;}const start=dates.checkin;const end=dates.checkout;p.set("checkin",start);p.set("checkout",end);if(!p.has("meal_plan"))p.set("meal_plan","any");if(!p.has("market"))p.set("market","All Markets");const currentSearch=p.toString();liveApi.hotels({q:p.get("q")||"",checkin:start,checkout:end,rooms:Number(p.get("rooms")||1),occupancy:p.get("occupancy")||"double",adults:Number(p.get("adults")||2),children:Number(p.get("children")||0),meal_plan:p.get("meal_plan")==="any"?undefined:p.get("meal_plan")||undefined,market:p.get("market")||"All Markets",max_results:100}).then(r=>{setSearch(currentSearch);if(hotelPartyStatus(hotelParty(p)).kind!=="automatic"||r.meta.manual_quote_required){setManualSelection({...hotelParty(p),checkin:start,checkout:end,q:p.get("q")||"",meal_plan:p.get("meal_plan")||"any",market:p.get("market")||"All Markets"});setRates([]);}else setRates(r.results);}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
+ useEffect(()=>{const p=new URLSearchParams(window.location.search);const dates=hotelSearchDates(p);if(dates.error){queueMicrotask(()=>{setError(dates.error);setLoading(false);});return;}const start=dates.checkin;const end=dates.checkout;p.set("checkin",start);p.set("checkout",end);if(!p.has("meal_plan"))p.set("meal_plan","any");if(!p.has("market"))p.set("market","All Markets");const currentSearch=p.toString();liveApi.hotels({q:p.get("q")||"",checkin:start,checkout:end,rooms:Number(p.get("rooms")||1),occupancy:p.get("occupancy")||"double",adults:Number(p.get("adults")||2),children:Number(p.get("children")||0),meal_plan:p.get("meal_plan")==="any"?undefined:p.get("meal_plan")||undefined,market:p.get("market")||"All Markets",max_results:100}).then(r=>{setSearch(currentSearch);const withheld=r.on_request||[];if(hotelPartyStatus(hotelParty(p)).kind!=="automatic"||(r.meta.manual_quote_required&&!withheld.length)){setManualSelection({...hotelParty(p),checkin:start,checkout:end,q:p.get("q")||"",meal_plan:p.get("meal_plan")||"any",market:p.get("market")||"All Markets"});setRates([]);}else{setRates(r.results);setOnRequest({hotels:withheld,total:Number(r.meta.hotels_on_request)||withheld.length});}}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
  const choose=(rate:HotelRate)=>{const p=new URLSearchParams(search);const checkin=p.get("checkin")!;const checkout=p.get("checkout")!;saveSelection("hotel",{...rate,...hotelParty(p),checkin,checkout,search_query:p.toString()});window.location.assign("/hotels/booking");};
+ const ask=(hotel:HotelOnRequest)=>{const p=new URLSearchParams(search);setManualSelection({...hotelParty(p),checkin:p.get("checkin")!,checkout:p.get("checkout")!,hotel_name:hotel.hotel_name,meal_plan:p.get("meal_plan")||"any",market:p.get("market")||"All Markets",reason:hotel.message});};
  const hotelRows=useMemo(()=>[...rates].sort((a,b)=>sort==="price"?a.total_amount-b.total_amount:a.hotel_name.localeCompare(b.hotel_name)),[rates,sort]);
- if(manualSelection)return <><ModuleSearch type="hotel"/><HotelManualQuote selection={manualSelection}/></>;
- return <><ModuleSearch type="hotel"/><section className="shell results-section"><div className="results-head"><div><p className="eyebrow">Live stays for your exact dates</p><h2>{loading?"Checking hotel contracts…":`${rates.length} available room options`}</h2></div><select value={sort} onChange={e=>setSort(e.target.value as "price"|"name")}><option value="price">Lowest price</option><option value="name">Hotel name</option></select></div>
+ if(manualSelection)return <><ModuleSearch type="hotel"/><HotelManualQuote selection={manualSelection} reason={manualSelection.reason} onBack={manualSelection.reason?()=>setManualSelection(null):undefined}/></>;
+ return <><ModuleSearch type="hotel"/><section className="shell results-section">{(loading||error||hotelRows.length>0||!onRequest.hotels.length)&&<div className="results-head"><div><p className="eyebrow">Live stays for your exact dates</p><h2>{loading?"Checking hotel contracts…":`${rates.length} available room options`}</h2></div><select value={sort} onChange={e=>setSort(e.target.value as "price"|"name")}><option value="price">Lowest price</option><option value="name">Hotel name</option></select></div>}
  {loading&&<div className="notice">Checking approved Navigeto One hotel contracts…</div>}{error&&<div className="notice">{error}</div>}
- {!loading&&!error&&!hotelRows.length&&<div className="empty-state"><h3>No approved rooms match these dates.</h3><p>Try a nearby destination, different room basis, or flexible dates.</p></div>}
+ {!loading&&!error&&!hotelRows.length&&!onRequest.hotels.length&&<div className="empty-state"><h3>No approved rooms match these dates.</h3><p>Try a nearby destination, different room basis, or flexible dates.</p></div>}
  <div className="hotel-grid">{hotelRows.map((h,i)=>{
    const detailParams=new URLSearchParams(search);
    detailParams.set("hotel",h.hotel_name);
@@ -210,7 +214,7 @@ export function HotelResults(){
        </div>
      </div>
    </article>;
- })}</div></section></>;
+ })}</div><HotelsOnRequest hotels={onRequest.hotels} total={onRequest.total} search={search} onAsk={ask}/></section></>;
 
 }
 

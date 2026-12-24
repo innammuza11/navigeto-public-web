@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { liveApi } from "@/lib/live-api";
 import { BotTrapField } from "@/components/bot-trap-field";
 import { EnquiryRecoveryActions } from "@/components/enquiry-recovery-actions";
@@ -9,7 +9,15 @@ import { hotelToday } from "@/lib/hotel-search-dates";
 import type { HotelStaySelection } from "@/lib/hotel-checkout";
 import { enquiryOrigin } from "@/lib/seo-schema";
 
-export function HotelManualQuote({ selection }: { selection: HotelStaySelection & { hotel_name?: string; q?: string } }) {
+export function HotelManualQuote({ selection, reason, onBack }: {
+  selection: HotelStaySelection & { hotel_name?: string; q?: string };
+  /** Why the hotel has no automatic price; without it the party needs a person to check it. */
+  reason?: string;
+  onBack?: () => void;
+}) {
+  const section = useRef<HTMLElement>(null);
+  // Opened from a button further down the page: bring the form to the visitor.
+  useEffect(() => { if (reason) section.current?.scrollIntoView({ block: "start", behavior: "instant" }); }, [reason]);
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +50,7 @@ export function HotelManualQuote({ selection }: { selection: HotelStaySelection 
     finally { locked.current = false; setBusy(false); }
   }
   if (reference) return <section className="shell confirmation"><h1>Quote request received</h1><p>Reference {reference}. Our team will verify room capacity, child policies and the full price before confirmation.</p><EnquiryRecoveryActions onReset={()=>{setReference("");setError("");}}/></section>;
-  return <section className="shell results-section"><h1>Manual quote required</h1><p>No automatic total is shown. Our team must verify your party’s room arrangements and any child charges. Room capacity is not confirmed by selecting a room basis.</p>
+  return <section ref={section} className="shell results-section hotel-quote-form">{onBack && <button type="button" className="button button-soft" onClick={onBack}>← Back to hotels</button>}{reason ? <><h1>Ask for the full price</h1><p>{reason}</p></> : <><h1>Manual quote required</h1><p>No automatic total is shown. Our team must verify your party’s room arrangements and any child charges. Room capacity is not confirmed by selecting a room basis.</p></>}
     <form onSubmit={submit} className="traveller-form">
       <BotTrapField />
       {error && <p role="alert">{error}</p>}
@@ -63,6 +71,6 @@ export function HotelManualQuote({ selection }: { selection: HotelStaySelection 
         <label>Notes<textarea name="notes"/></label>
       </div>
       <label><input type="checkbox" required/> I agree to be contacted about this quote request.</label>
-      <button type="submit" className="button button-gold" disabled={busy}>{busy ? "Sending request…" : "Request manual quote"}</button>
+      <button type="submit" className="button button-gold" disabled={busy}>{busy ? "Sending request…" : reason ? "Send quote request" : "Request manual quote"}</button>
     </form></section>;
 }
